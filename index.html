@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KBC Style Quiz - Fastest Finger First</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="screen active">
+            <div class="kbc-logo">
+                <h1><i class="fas fa-trophy"></i> KBC QUIZ</h1>
+                <p>Fastest Finger First Challenge</p>
+            </div>
+            <div class="welcome-content">
+                <h2>Join the Quiz</h2>
+                <div class="player-input">
+                    <input type="text" id="player-name" placeholder="Enter your name" maxlength="15">
+                    <button id="join-btn" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Join Game
+                    </button>
+                </div>
+                <div class="players-waiting">
+                    <h3>Players Joined (<span id="player-count">0</span>)</h3>
+                    <div id="players-list"></div>
+                </div>
+                <button id="start-game-btn" class="btn btn-success" style="display: none;">
+                    <i class="fas fa-play"></i> Start Game
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="screen">
+            <div class="game-header">
+                <div class="timer-section">
+                    <div class="timer">
+                        <span id="timer-display">15</span>
+                    </div>
+                    <p>Seconds Remaining</p>
+                </div>
+                <div class="question-counter">
+                    Question <span id="current-question">1</span> of <span id="total-questions">10</span>
+                </div>
+                <div class="fastest-finger-indicator">
+                    <i class="fas fa-hand-pointer"></i>
+                    <span>Fastest Finger First!</span>
+                </div>
+            </div>
+
+            <div class="question-section">
+                <div class="question-container">
+                    <h2 id="question-text">Loading question...</h2>
+                </div>
+                
+                <div class="options-container">
+                    <div class="option" data-option="A">
+                        <span class="option-label">A</span>
+                        <span class="option-text" id="option-a">Option A</span>
+                    </div>
+                    <div class="option" data-option="B">
+                        <span class="option-label">B</span>
+                        <span class="option-text" id="option-b">Option B</span>
+                    </div>
+                    <div class="option" data-option="C">
+                        <span class="option-label">C</span>
+                        <span class="option-text" id="option-c">Option C</span>
+                    </div>
+                    <div class="option" data-option="D">
+                        <span class="option-label">D</span>
+                        <span class="option-text" id="option-d">Option D</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-info">
+                <div class="current-player">
+                    <i class="fas fa-user"></i>
+                    <span id="current-player-name">Your Name</span>
+                </div>
+                <div class="response-status" id="response-status">
+                    <i class="fas fa-clock"></i>
+                    <span>Waiting for your answer...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="screen">
+            <div class="results-header">
+                <h2><i class="fas fa-medal"></i> Question Results</h2>
+            </div>
+            
+            <div class="correct-answer">
+                <h3>Correct Answer:</h3>
+                <div class="answer-display">
+                    <span id="correct-option-label">A</span>
+                    <span id="correct-answer-text">Correct answer text</span>
+                </div>
+            </div>
+
+            <div class="fastest-response">
+                <h3><i class="fas fa-bolt"></i> Fastest Response:</h3>
+                <div class="fastest-player">
+                    <span id="fastest-player-name">Player Name</span>
+                    <span id="fastest-response-time">0.45s</span>
+                </div>
+            </div>
+
+            <div class="all-responses">
+                <h3>All Player Responses:</h3>
+                <div id="responses-list"></div>
+            </div>
+
+            <button id="next-question-btn" class="btn btn-primary">
+                <i class="fas fa-arrow-right"></i> Next Question
+            </button>
+        </div>
+
+        <!-- Final Results Screen -->
+        <div id="final-screen" class="screen">
+            <div class="final-header">
+                <h1><i class="fas fa-crown"></i> QUIZ COMPLETE!</h1>
+            </div>
+
+            <div class="winner-section">
+                <h2>🏆 WINNER</h2>
+                <div class="winner-card">
+                    <div class="winner-name" id="winner-name">Winner Name</div>
+                    <div class="winner-score" id="winner-score">10/10 Points</div>
+                    <div class="winner-stats">
+                        <div class="stat">
+                            <span>Fastest Responses:</span>
+                            <span id="winner-fastest-count">5</span>
+                        </div>
+                        <div class="stat">
+                            <span>Average Response Time:</span>
+                            <span id="winner-avg-time">2.3s</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="final-leaderboard">
+                <h3>Final Leaderboard</h3>
+                <div id="final-leaderboard-list"></div>
+            </div>
+
+            <div class="final-actions">
+                <button id="play-again-btn" class="btn btn-success">
+                    <i class="fas fa-redo"></i> Play Again
+                </button>
+                <button id="new-game-btn" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> New Game
+                </button>
+            </div>
+        </div>
+
+        <!-- Notification System -->
+        <div id="notification" class="notification"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
