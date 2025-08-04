@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}KBC Quiz Game - Home{% endblock %}
+
+{% block content %}
+<div class="header">
+    <h1><i class="fas fa-trophy"></i> KBC Quiz Game</h1>
+    <p>Test your knowledge and compete with friends!</p>
+</div>
+
+<div class="card">
+    <h2 style="text-align: center; margin-bottom: 30px; color: #ffd700;">
+        <i class="fas fa-users"></i> Join the Quiz
+    </h2>
+    
+    <div id="join-form">
+        <div class="input-group">
+            <label for="player-name">
+                <i class="fas fa-user"></i> Enter Your Name
+            </label>
+            <input type="text" id="player-name" placeholder="Your name..." maxlength="20" required>
+        </div>
+        
+        <div style="text-align: center;">
+            <button class="btn btn-primary" onclick="joinGame()">
+                <i class="fas fa-play"></i> Join Game
+            </button>
+        </div>
+    </div>
+    
+    <div id="waiting-area" style="display: none;">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <h3 style="color: #ffd700;">Welcome to the Quiz!</h3>
+            <p>Waiting for other players...</p>
+        </div>
+        
+        <div id="players-list">
+            <h4 style="color: #4ecdc4; margin-bottom: 15px;">
+                <i class="fas fa-users"></i> Players in Game:
+            </h4>
+            <div id="players-container"></div>
+        </div>
+        
+        <div id="start-game-section" style="display: none; text-align: center; margin-top: 30px;">
+            <button class="btn btn-success pulse" onclick="startGame()">
+                <i class="fas fa-rocket"></i> Start Game
+            </button>
+            <p style="margin-top: 10px; opacity: 0.8; font-size: 0.9rem;">
+                You can start the game with any number of players
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h3 style="color: #ffd700; margin-bottom: 20px;">
+        <i class="fas fa-info-circle"></i> How to Play
+    </h3>
+    <div class="grid grid-2">
+        <div>
+            <h4 style="color: #4ecdc4;"><i class="fas fa-bolt"></i> Fastest Finger First</h4>
+            <p>Be the first to select the correct answer to earn points!</p>
+        </div>
+        <div>
+            <h4 style="color: #4ecdc4;"><i class="fas fa-clock"></i> Time Pressure</h4>
+            <p>You have limited time to answer each question.</p>
+        </div>
+        <div>
+            <h4 style="color: #4ecdc4;"><i class="fas fa-medal"></i> Scoring System</h4>
+            <p>Points increase with each question. Higher stakes!</p>
+        </div>
+        <div>
+            <h4 style="color: #4ecdc4;"><i class="fas fa-crown"></i> Win Condition</h4>
+            <p>Player with the highest score wins the quiz!</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const socket = io();
+    let playerName = '';
+    
+    // Handle enter key in name input
+    document.getElementById('player-name').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            joinGame();
+        }
+    });
+    
+    function joinGame() {
+        const nameInput = document.getElementById('player-name');
+        playerName = nameInput.value.trim();
+        
+        if (!playerName) {
+            showNotification('Please enter your name!', 'error');
+            nameInput.focus();
+            return;
+        }
+        
+        if (playerName.length > 20) {
+            showNotification('Name must be 20 characters or less!', 'error');
+            nameInput.focus();
+            return;
+        }
+        
+        socket.emit('join_game', { name: playerName });
+    }
+    
+    function startGame() {
+        socket.emit('start_game');
+    }
+    
+    // Socket event handlers
+    socket.on('player_joined', function(data) {
+        showNotification(`${data.name} joined the game!`, 'success');
+    });
+    
+    socket.on('player_left', function(data) {
+        showNotification(`${data.name} left the game`, 'info');
+    });
+    
+    socket.on('update_players', function(data) {
+        const container = document.getElementById('players-container');
+        container.innerHTML = '';
+        
+        data.players.forEach(player => {
+            const playerDiv = document.createElement('div');
+            playerDiv.style.cssText = 'padding: 10px; margin: 5px 0; background: rgba(255,255,255,0.1); border-radius: 10px; display: flex; align-items: center; justify-content: space-between;';
+            playerDiv.innerHTML = `
+                <span><i class="fas fa-user" style="margin-right: 10px; color: #ffd700;"></i>${player.name}</span>
+                <span style="color: #4ecdc4;">Score: ${player.score || 0}</span>
+            `;
+            container.appendChild(playerDiv);
+        });
+        
+        // Show waiting area after joining
+        document.getElementById('join-form').style.display = 'none';
+        document.getElementById('waiting-area').style.display = 'block';
+    });
+    
+    socket.on('can_start_game', function() {
+        document.getElementById('start-game-section').style.display = 'block';
+    });
+    
+    socket.on('game_started', function() {
+        showNotification('Game is starting!', 'success');
+        setTimeout(() => {
+            window.location.href = '/quiz';
+        }, 1500);
+    });
+    
+    socket.on('error', function(data) {
+        showNotification(data.message, 'error');
+    });
+    
+    // Handle connection status
+    socket.on('connect', function() {
+        console.log('Connected to server');
+    });
+    
+    socket.on('disconnect', function() {
+        showNotification('Connection lost! Trying to reconnect...', 'error');
+    });
+</script>
+{% endblock %}
