@@ -1,0 +1,612 @@
+{% extends "base.html" %}
+
+{% block title %}KBC Quiz Game - Quiz{% endblock %}
+
+{% block extra_css %}
+<style>
+    .question-container {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .question-header {
+        background: linear-gradient(45deg, #ffd700, #ffed4e);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 20px;
+    }
+
+    .question-text {
+        font-size: 1.5rem;
+        line-height: 1.6;
+        margin-bottom: 30px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        border-left: 5px solid #ffd700;
+    }
+
+    .options-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+
+    .option-btn {
+        padding: 20px;
+        font-size: 1.1rem;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border-radius: 15px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-align: left;
+        min-height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+    .option-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: #ffd700;
+        transform: translateY(-2px);
+    }
+
+    .option-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none !important;
+    }
+
+    .option-btn.selected {
+        background: linear-gradient(45deg, #4ecdc4, #6bcf95);
+        border-color: #4ecdc4;
+        box-shadow: 0 0 20px rgba(78, 205, 196, 0.3);
+    }
+
+    .option-btn.correct {
+        background: linear-gradient(45deg, #28a745, #20c997) !important;
+        border-color: #28a745 !important;
+        animation: correctPulse 1s ease-in-out;
+    }
+
+    .option-btn.incorrect {
+        background: linear-gradient(45deg, #dc3545, #e74c3c) !important;
+        border-color: #dc3545 !important;
+    }
+
+    @keyframes correctPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+
+    .timer {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50px;
+        padding: 15px 25px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .timer.warning {
+        border-color: #ff6b6b;
+        animation: timerPulse 1s infinite;
+    }
+
+    @keyframes timerPulse {
+        0%, 100% { box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
+        50% { box-shadow: 0 4px 25px rgba(255, 107, 107, 0.6); }
+    }
+
+    .game-info {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 15px 20px;
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        text-align: center;
+        min-width: 200px;
+    }
+
+    .leaderboard {
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+
+    .leaderboard-item {
+        padding: 15px;
+        margin: 10px 0;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-left: 4px solid transparent;
+        transition: all 0.3s ease;
+    }
+
+    .leaderboard-item.rank-1 {
+        border-left-color: #ffd700;
+        background: rgba(255, 215, 0, 0.1);
+    }
+
+    .leaderboard-item.rank-2 {
+        border-left-color: #c0c0c0;
+        background: rgba(192, 192, 192, 0.1);
+    }
+
+    .leaderboard-item.rank-3 {
+        border-left-color: #cd7f32;
+        background: rgba(205, 127, 50, 0.1);
+    }
+
+    .results-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .results-overlay.show {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .results-content {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        border-radius: 20px;
+        padding: 40px;
+        max-width: 600px;
+        width: 90%;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .fastest-indicator {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(45deg, #ffd700, #ffed4e);
+        color: #1e3c72;
+        padding: 20px 40px;
+        border-radius: 50px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        z-index: 999;
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
+        transition: all 0.3s ease;
+        box-shadow: 0 10px 30px rgba(255, 215, 0, 0.5);
+    }
+
+    .fastest-indicator.show {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    .waiting-next {
+        text-align: center;
+        padding: 60px 20px;
+    }
+
+    .waiting-next h2 {
+        color: #ffd700;
+        margin-bottom: 20px;
+        font-size: 2rem;
+    }
+
+    .waiting-next .countdown {
+        font-size: 3rem;
+        font-weight: 700;
+        color: #4ecdc4;
+        margin: 20px 0;
+    }
+
+    @media (max-width: 768px) {
+        .options-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .timer, .game-info {
+            position: relative;
+            margin: 10px auto;
+            width: fit-content;
+        }
+        
+        .question-header {
+            font-size: 1.5rem;
+        }
+        
+        .question-text {
+            font-size: 1.2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="timer" id="timer">
+    <i class="fas fa-clock"></i> <span id="time-left">15</span>s
+</div>
+
+<div class="game-info" id="game-info">
+    <div><strong>Question</strong></div>
+    <div id="question-progress">1 of 5</div>
+    <div style="margin-top: 10px;"><strong>Your Score</strong></div>
+    <div id="your-score" style="color: #ffd700; font-size: 1.2rem;">0</div>
+</div>
+
+<div id="waiting-screen" class="waiting-next">
+    <h2><i class="fas fa-hourglass-half"></i> Get Ready!</h2>
+    <p>The quiz will begin shortly...</p>
+    <div class="countdown" id="countdown">3</div>
+</div>
+
+<div id="question-screen" style="display: none;">
+    <div class="question-container">
+        <div class="question-header" id="question-header">
+            Question 1
+        </div>
+        <div class="question-text" id="question-text">
+            Loading question...
+        </div>
+        <div class="options-grid" id="options-container">
+            <!-- Options will be populated by JavaScript -->
+        </div>
+    </div>
+</div>
+
+<div id="leaderboard-screen" class="card" style="display: none;">
+    <h2 style="text-align: center; color: #ffd700; margin-bottom: 30px;">
+        <i class="fas fa-trophy"></i> Leaderboard
+    </h2>
+    <div class="leaderboard" id="leaderboard-content">
+        <!-- Leaderboard will be populated by JavaScript -->
+    </div>
+</div>
+
+<div class="fastest-indicator" id="fastest-indicator">
+    <i class="fas fa-bolt"></i> Fastest Answer!
+</div>
+
+<div class="results-overlay" id="results-overlay">
+    <div class="results-content">
+        <h2 style="color: #ffd700; margin-bottom: 20px;" id="results-title">Question Results</h2>
+        <div id="results-content">
+            <!-- Results content will be populated by JavaScript -->
+        </div>
+        <div style="margin-top: 30px;">
+            <div id="next-question-countdown">Next question in <span id="next-countdown">5</span> seconds...</div>
+        </div>
+    </div>
+</div>
+
+<div class="results-overlay" id="final-results">
+    <div class="results-content">
+        <h1 style="color: #ffd700; margin-bottom: 30px;">
+            <i class="fas fa-crown"></i> Quiz Complete!
+        </h1>
+        <div id="final-results-content">
+            <!-- Final results will be populated by JavaScript -->
+        </div>
+        <div style="margin-top: 30px;">
+            <button class="btn btn-primary" onclick="window.location.href='/'">
+                <i class="fas fa-home"></i> Play Again
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const socket = io();
+    let currentQuestion = null;
+    let timeLeft = 15;
+    let timerInterval = null;
+    let hasAnswered = false;
+    let playerScore = 0;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        // Start with waiting screen
+        showWaitingScreen();
+    });
+
+    function showWaitingScreen() {
+        document.getElementById('waiting-screen').style.display = 'block';
+        document.getElementById('question-screen').style.display = 'none';
+        document.getElementById('leaderboard-screen').style.display = 'none';
+        
+        let countdown = 3;
+        const countdownEl = document.getElementById('countdown');
+        
+        const countdownInterval = setInterval(() => {
+            countdown--;
+            countdownEl.textContent = countdown;
+            
+            if (countdown <= 0) {
+                clearInterval(countdownInterval);
+                countdownEl.textContent = 'GO!';
+                setTimeout(() => {
+                    document.getElementById('waiting-screen').style.display = 'none';
+                    document.getElementById('question-screen').style.display = 'block';
+                    document.getElementById('leaderboard-screen').style.display = 'block';
+                }, 500);
+            }
+        }, 1000);
+    }
+
+    function startTimer(duration) {
+        timeLeft = duration;
+        const timerEl = document.getElementById('time-left');
+        const timerContainer = document.getElementById('timer');
+        
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerEl.textContent = timeLeft;
+            
+            if (timeLeft <= 5) {
+                timerContainer.classList.add('warning');
+            } else {
+                timerContainer.classList.remove('warning');
+            }
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                if (!hasAnswered) {
+                    disableOptions();
+                }
+            }
+        }, 1000);
+    }
+
+    function submitAnswer(option) {
+        if (hasAnswered) return;
+        
+        hasAnswered = true;
+        clearInterval(timerInterval);
+        
+        // Highlight selected option
+        document.querySelectorAll('.option-btn').forEach(btn => {
+            if (btn.dataset.option === option) {
+                btn.classList.add('selected');
+            }
+        });
+        
+        disableOptions();
+        socket.emit('submit_answer', { answer: option });
+    }
+
+    function disableOptions() {
+        document.querySelectorAll('.option-btn').forEach(btn => {
+            btn.disabled = true;
+        });
+    }
+
+    function createOptions(options) {
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        const optionLetters = ['A', 'B', 'C', 'D'];
+        
+        options.forEach((option, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.dataset.option = optionLetters[index];
+            btn.textContent = option;
+            btn.onclick = () => submitAnswer(optionLetters[index]);
+            container.appendChild(btn);
+        });
+    }
+
+    function updateLeaderboard(leaderboard) {
+        const container = document.getElementById('leaderboard-content');
+        container.innerHTML = '';
+        
+        leaderboard.forEach((player, index) => {
+            const item = document.createElement('div');
+            item.className = `leaderboard-item rank-${index + 1}`;
+            item.innerHTML = `
+                <div>
+                    <div style="font-weight: 700;">${index + 1}. ${player.name}</div>
+                    <div style="font-size: 0.9rem; opacity: 0.8;">${player.correct_answers} correct</div>
+                </div>
+                <div style="font-size: 1.2rem; font-weight: 700; color: #ffd700;">
+                    ${player.score.toLocaleString()}
+                </div>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    function showResults(results) {
+        const overlay = document.getElementById('results-overlay');
+        const content = document.getElementById('results-content');
+        
+        let html = `
+            <div style="margin-bottom: 20px;">
+                <h3 style="color: #4ecdc4;">Correct Answer: ${results.correct_answer}</h3>
+                <p>${results.explanation}</p>
+            </div>
+        `;
+        
+        if (results.fastest_player) {
+            html += `
+                <div style="background: rgba(255, 215, 0, 0.1); padding: 15px; border-radius: 10px; margin: 20px 0;">
+                    <h4 style="color: #ffd700;"><i class="fas fa-bolt"></i> Fastest Answer</h4>
+                    <p><strong>${results.fastest_player}</strong> was first!</p>
+                </div>
+            `;
+        }
+        
+        if (results.all_answers.length > 0) {
+            html += `<h4 style="color: #4ecdc4; margin: 20px 0;">All Responses:</h4>`;
+            results.all_answers.forEach((answer, index) => {
+                const icon = answer.correct ? 
+                    '<i class="fas fa-check" style="color: #28a745;"></i>' : 
+                    '<i class="fas fa-times" style="color: #dc3545;"></i>';
+                
+                html += `
+                    <div style="padding: 10px; margin: 5px 0; background: rgba(255,255,255,0.1); border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                        <span>${icon} ${answer.player}</span>
+                        <span>${answer.answer} (${answer.time}s)</span>
+                    </div>
+                `;
+            });
+        }
+        
+        content.innerHTML = html;
+        overlay.classList.add('show');
+        
+        // Start countdown for next question
+        let countdown = 5;
+        const countdownEl = document.getElementById('next-countdown');
+        const countdownInterval = setInterval(() => {
+            countdown--;
+            countdownEl.textContent = countdown;
+            
+            if (countdown <= 0) {
+                clearInterval(countdownInterval);
+                overlay.classList.remove('show');
+            }
+        }, 1000);
+    }
+
+    function showFinalResults(data) {
+        const overlay = document.getElementById('final-results');
+        const content = document.getElementById('final-results-content');
+        
+        let html = '';
+        
+        if (data.winner) {
+            html += `
+                <div style="margin-bottom: 30px;">
+                    <h2 style="color: #ffd700;"><i class="fas fa-crown"></i> Winner</h2>
+                    <h3 style="color: #4ecdc4;">${data.winner.name}</h3>
+                    <p>Score: ${data.winner.score.toLocaleString()} points</p>
+                </div>
+            `;
+        }
+        
+        html += `<h3 style="color: #4ecdc4; margin-bottom: 20px;">Final Leaderboard</h3>`;
+        
+        data.final_leaderboard.forEach((player, index) => {
+            const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '';
+            html += `
+                <div style="padding: 15px; margin: 10px 0; background: rgba(255,255,255,0.1); border-radius: 10px; display: flex; justify-content: space-between; align-items: center;">
+                    <span>${medal} ${index + 1}. ${player.name}</span>
+                    <span style="color: #ffd700; font-weight: 700;">${player.score.toLocaleString()}</span>
+                </div>
+            `;
+        });
+        
+        content.innerHTML = html;
+        overlay.classList.add('show');
+    }
+
+    // Socket event handlers
+    socket.on('new_question', function(data) {
+        currentQuestion = data.question;
+        hasAnswered = false;
+        
+        // Update question display
+        document.getElementById('question-header').textContent = `Question ${data.question_number}`;
+        document.getElementById('question-text').textContent = currentQuestion.question;
+        document.getElementById('question-progress').textContent = `${data.question_number} of ${data.total_questions}`;
+        
+        // Create option buttons
+        createOptions(currentQuestion.options);
+        
+        // Start timer
+        startTimer(15);
+        
+        // Hide results overlay if showing
+        document.getElementById('results-overlay').classList.remove('show');
+    });
+
+    socket.on('fastest_answer', function(data) {
+        const indicator = document.getElementById('fastest-indicator');
+        indicator.innerHTML = `<i class="fas fa-bolt"></i> ${data.player} - Fastest! (+${data.points.toLocaleString()})`;
+        indicator.classList.add('show');
+        
+        setTimeout(() => {
+            indicator.classList.remove('show');
+        }, 3000);
+        
+        showNotification(`${data.player} answered first in ${data.time}s!`, 'success');
+    });
+
+    socket.on('question_results', function(data) {
+        // Show correct/incorrect on options
+        document.querySelectorAll('.option-btn').forEach(btn => {
+            if (btn.dataset.option === data.correct_answer) {
+                btn.classList.add('correct');
+            } else if (btn.classList.contains('selected')) {
+                btn.classList.add('incorrect');
+            }
+        });
+        
+        setTimeout(() => {
+            showResults(data);
+        }, 1500);
+    });
+
+    socket.on('update_leaderboard', function(data) {
+        updateLeaderboard(data.leaderboard);
+        
+        // Update player's score in UI
+        const currentPlayer = data.leaderboard.find(p => p.name === localStorage.getItem('playerName'));
+        if (currentPlayer) {
+            document.getElementById('your-score').textContent = currentPlayer.score.toLocaleString();
+        }
+    });
+
+    socket.on('game_ended', function(data) {
+        setTimeout(() => {
+            showFinalResults(data);
+        }, 2000);
+    });
+
+    socket.on('connect', function() {
+        console.log('Connected to quiz');
+    });
+
+    socket.on('disconnect', function() {
+        showNotification('Connection lost!', 'error');
+    });
+
+    // Store player name for score tracking
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('name')) {
+        localStorage.setItem('playerName', urlParams.get('name'));
+    }
+</script>
+{% endblock %}
